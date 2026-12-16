@@ -151,14 +151,15 @@ flowchart TD
 1. **Clone the Repository**: Ensure you have both `frontend` and `backend` folders locally.
 2. **Database Initialization**: 
     - Create a PostgreSQL database (e.g., `airline_db`).
-    - Run the scripts contained within `schema.sql` (and optionally `schema_v2/v3/v4.sql`) on PostgreSQL to layout the tables.
-    - Run backend seed files `node backend/seed.js` to populate mock flights.
+    - Run `airline_booking_db.sql` from the repository root on PostgreSQL to create the tables.
+    - The SQL script adds reference airports, airlines, and aircraft, but no flights. Create flights in the admin dashboard after setting up an admin account.
 3. **Backend Environment Configuration**:
     - Inside `/backend`, create a `.env` file containing:
       ```
       PORT=5000
       DATABASE_URL=postgres://user:password@localhost:5432/airline_db
       JWT_SECRET=your_jwt_secret
+      CORS_ORIGIN=http://localhost:5173
       SMTP_HOST=... (email configuration for nodemailer)
       ```
 4. **Install Dependencies & Start**:
@@ -175,6 +176,45 @@ flowchart TD
       npm run dev
       ```
 5. **Access Application**: Navigate to `http://localhost:5173` (default Vite port) in your browser. Complete REST APIs run successfully on `http://localhost:5000`.
+
+### 7.3 Deploy to Vercel and Render
+
+The frontend is a static Vite app for Vercel. The Express API and PostgreSQL database run on Render.
+
+#### Deploy the API and database on Render
+
+1. Create a PostgreSQL database in Render, or use an existing PostgreSQL database. Choose a region near the API service. Render's free PostgreSQL databases expire after 30 days; use a paid database or another durable PostgreSQL provider if you need persistent production data.
+2. In Render, create a Blueprint from this repository and select the root `render.yaml`. The Blueprint creates the API web service. Set its `DATABASE_URL` environment variable to the database's **internal** connection URL when the database is on Render, or its connection URL otherwise.
+3. Before deploying, initialize the database once from a local checkout, using the database's **external** connection URL:
+
+   ```bash
+   cd backend
+   npm ci
+   NODE_ENV=production DATABASE_URL='your-external-postgres-url' npm run db:setup
+   ```
+
+   The SQL script drops and recreates the application's tables. Run it only against a new, empty database; it will permanently delete existing data in those tables. Do not configure it as an automatic deploy or migration command.
+4. Confirm the Render service is healthy at `https://<your-api-service>.onrender.com/api/health`. Render generates `JWT_SECRET` for the API automatically.
+
+#### Deploy the frontend on Vercel
+
+1. Import the same GitHub repository as a Vercel project.
+2. Set **Root Directory** to `frontend`. Use the Vite framework preset, build command `npm run build`, and output directory `dist`.
+3. Add the environment variable `VITE_API_URL` with the API URL ending in `/api`, for example `https://<your-api-service>.onrender.com/api`. Set it for Production and Preview if you use both, then deploy or redeploy. Vite embeds this value into the frontend at build time.
+4. Copy the Vercel production domain (for example, `https://<your-project>.vercel.app`) into the Render API service's `CORS_ORIGIN` environment variable. Multiple allowed origins can be comma-separated. Save and redeploy the API. Add any Vercel preview/custom domains here too if they should be allowed.
+
+#### Initialize the application
+
+- Register an account through the deployed frontend. To enable administration, connect to the database and promote only your own registered account:
+
+  ```sql
+  UPDATE users SET role = 'admin' WHERE email = 'your-registration-email';
+  ```
+
+- Sign in again after promotion, then create flights in the admin dashboard. The schema provides reference airports and aircraft but no sample flights.
+- Configure email-related environment variables on Render only if you intend to use email delivery. Never put database credentials, `JWT_SECRET`, or other private values in Vercel `VITE_` variables.
+
+The Render free web service can spin down when idle, so the first request may take about a minute. Vercel's SPA rewrite is configured in `frontend/vercel.json` so direct links and page refreshes work.
 
 ## 8. Conclusion
 The Airline Booking System is a strong template for real-world enterprise projects, delivering highly sought-after system designs encompassing concurrent database modifications, responsive interfaces, secure APIs, and real-time connectivity natively constructed over Node.js and React.

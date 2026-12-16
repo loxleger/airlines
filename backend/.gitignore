@@ -29,6 +29,7 @@ makeSuperAdmin.js
 run_migration_v4.js
 seed.js
 seedAirports.js
+!migrate.js
 
 # Database schemas and migrations
 schema_*.sql
