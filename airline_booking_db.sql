@@ -184,6 +184,7 @@ CREATE TABLE flights (
     -- Operational status
     status                  VARCHAR(20) NOT NULL DEFAULT 'Scheduled'
                                 CHECK (status IN ('Scheduled','Boarding','In-Air','Delayed','Landed','Cancelled')),
+    booking_type            VARCHAR(20) NOT NULL DEFAULT 'normal',
     gate                    VARCHAR(10),
     terminal                VARCHAR(5),
     delay_minutes           INTEGER NOT NULL DEFAULT 0 CHECK (delay_minutes >= 0),
@@ -412,8 +413,58 @@ INSERT INTO aircraft (model, tail_number, economy_capacity, business_capacity, s
     ('Boeing 777-300ER',      'A7-BAC', 304, 42, 'Active')
 ON CONFLICT (tail_number) DO NOTHING;
 
+
 -- =============================================================================
--- SECTION 8: BACKEND MIGRATION NOTE
+-- SECTION 8: SEED DATA — DEMO FLIGHTS
+-- =============================================================================
+
+WITH demo_flights (
+    airline_code, flight_number, departure_code, arrival_code,
+    days_ahead, departure_hour, duration_hours, economy_price
+) AS (
+    VALUES
+        ('ET', 'ET601', 'ADD', 'LHR',  5,  8,  8,  780.00),
+        ('ET', 'ET606', 'ADD', 'NBO',  6, 14,  2,  220.00),
+        ('EK', 'EK201', 'DXB', 'JFK',  7,  2, 14, 1250.00),
+        ('EK', 'EK007', 'DXB', 'LHR',  8,  9,  7,  720.00),
+        ('QR', 'QR045', 'DOH', 'SIN',  9, 10,  8,  690.00),
+        ('SQ', 'SQ306', 'SIN', 'HND', 10,  9,  7,  620.00),
+        ('TK', 'TK198', 'IST', 'AMS', 11, 12,  4,  390.00),
+        ('LH', 'LH400', 'FRA', 'JFK', 12, 10,  9,  760.00),
+        ('BA', 'BA117', 'LHR', 'JFK', 13, 11,  8,  700.00),
+        ('KQ', 'KQ100', 'NBO', 'ADD', 14,  7,  2,  240.00)
+)
+INSERT INTO flights (
+    airline_id, flight_number, departure_airport_id, arrival_airport_id,
+    departure_time, arrival_time, economy_price,
+    economy_seats, business_seats, available_seats, status, booking_type
+)
+SELECT
+    al.id,
+    d.flight_number,
+    dep.id,
+    arr.id,
+    date_trunc('day', CURRENT_TIMESTAMP)
+        + make_interval(days => d.days_ahead, hours => d.departure_hour),
+    date_trunc('day', CURRENT_TIMESTAMP)
+        + make_interval(days => d.days_ahead, hours => d.departure_hour + d.duration_hours),
+    d.economy_price,
+    48,
+    8,
+    56,
+    'Scheduled',
+    'normal'
+FROM demo_flights d
+JOIN airlines al ON al.iata_code = d.airline_code
+JOIN airports dep ON dep.iata_code = d.departure_code
+JOIN airports arr ON arr.iata_code = d.arrival_code
+WHERE NOT EXISTS (
+    SELECT 1 FROM flights f WHERE f.flight_number = d.flight_number
+);
+
+
+-- =============================================================================
+-- SECTION 9: BACKEND MIGRATION NOTE
 -- =============================================================================
 --
 --  The following backend model files need a one-time update to work with

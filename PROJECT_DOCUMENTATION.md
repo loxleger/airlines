@@ -152,7 +152,7 @@ flowchart TD
 2. **Database Initialization**: 
     - Create a PostgreSQL database (e.g., `airline_db`).
     - Run `airline_booking_db.sql` from the repository root on PostgreSQL to create the tables.
-    - The SQL script adds reference airports, airlines, and aircraft, but no flights. Create flights in the admin dashboard after setting up an admin account.
+    - The SQL script adds reference airports, airlines, aircraft, and ten upcoming demo flights. These are sample schedules, not real services.
 3. **Backend Environment Configuration**:
     - Inside `/backend`, create a `.env` file containing:
       ```
@@ -184,8 +184,8 @@ The frontend is a static Vite app for Vercel. The Express API and PostgreSQL dat
 #### Deploy the API and database on Render
 
 1. Create a PostgreSQL database in Render, or use an existing PostgreSQL database. Choose a region near the API service. Render's free PostgreSQL databases expire after 30 days; use a paid database or another durable PostgreSQL provider if you need persistent production data.
-2. In Render, create a Blueprint from this repository and select the root `render.yaml`. The Blueprint creates the API web service. Set its `DATABASE_URL` environment variable to the database's **internal** connection URL when the database is on Render, or its connection URL otherwise.
-3. Before deploying, initialize the database once from a local checkout, using the database's **external** connection URL:
+2. In Render, create a Blueprint from this repository and select the root `render.yaml`. The Blueprint creates the API web service. Set its `DATABASE_URL` environment variable to the database's **internal** connection URL when the database is on Render. For Supabase, use the **Session Pooler** connection URL; its direct database endpoint may require IPv6, which some hosts cannot reach.
+3. Before deploying, initialize the database once from a local checkout, using the database's external or pooler connection URL:
 
    ```bash
    cd backend
@@ -211,7 +211,7 @@ The frontend is a static Vite app for Vercel. The Express API and PostgreSQL dat
   UPDATE users SET role = 'admin' WHERE email = 'your-registration-email';
   ```
 
-- Sign in again after promotion, then create flights in the admin dashboard. The schema provides reference airports and aircraft but no sample flights.
+- Sign in again after promotion to manage the ten demo flights in the admin dashboard. Demo schedules are generated relative to the date the schema is initialized and are not real airline schedules.
 - Configure email-related environment variables on Render only if you intend to use email delivery. Never put database credentials, `JWT_SECRET`, or other private values in Vercel `VITE_` variables.
 
 The Render free web service can spin down when idle, so the first request may take about a minute. Vercel's SPA rewrite is configured in `frontend/vercel.json` so direct links and page refreshes work.
