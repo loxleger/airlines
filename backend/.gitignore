@@ -1,0 +1,36 @@
+# Node.js dependencies
+node_modules/
+
+ 
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+*.log
+
+# Build output
+build/
+dist/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Temporary diagnostic scripts
+check_*.js
+migrate.js
+makeAdmin.js
+makeSuperAdmin.js
+run_migration_v4.js
+seed.js
+seedAirports.js
+
+# Database schemas and migrations
+schema_*.sql
+migration_v4.sql
+add_indexes.sql
